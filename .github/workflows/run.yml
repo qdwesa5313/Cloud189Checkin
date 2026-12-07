@@ -79,16 +79,14 @@ jobs:
           ]
 
           def dotenv_line(key, value):
-              # If the secret was already stored with surrounding quotes, unwrap once.
+              # dotenv keeps single-quoted values literally (no backslash escapes),
+              # which JSON values such as TY_ACCOUNTS need.
               if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
                   value = value[1:-1]
-              escaped = (
-                  value.replace("\\", "\\\\")
-                  .replace('"', '\\"')
-                  .replace("\n", "\\n")
-                  .replace("\r", "\\r")
-              )
-              return f'{key}="{escaped}"\n'
+              for q in ("'", "`", '"'):
+                  if q not in value:
+                      return f"{key}={q}{value}{q}\n"
+              raise SystemExit(f"{key} contains every quote character; cannot write it to .env")
 
           written = []
           lines = []
